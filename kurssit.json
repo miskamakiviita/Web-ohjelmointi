@@ -1,0 +1,28 @@
+{
+  "kurssit": [
+    {
+      "id": 1,
+      "tunnus": "B",
+      "nimi": "Henkilöautokurssi",
+      "kuvaus": "B-ajokortilla voit ajaa henkilöautoa. Kurssilla harjoitellaan turvallista ajamista ja liikennesääntöjä.",
+      "alkamispaiva": "16.12.2026",
+      "vapaat_paikat": 5
+    },
+    {
+      "id": 2,
+      "tunnus": "A",
+      "nimi": "Moottoripyöräkurssi",
+      "kuvaus": "A-ajokorttikurssilla opit moottoripyörän hallintaa ja turvallista liikennekäyttäytymistä.",
+      "alkamispaiva": "23.12.2026",
+      "vapaat_paikat": 4
+    },
+    {
+      "id": 3,
+      "tunnus": "T",
+      "nimi": "Traktorikurssi",
+      "kuvaus": "T-ajokorttikurssilla opit traktorilla ajamisen perusteet ja turvallisen toiminnan.",
+      "alkamispaiva": "30.12.2026",
+      "vapaat_paikat": 6
+    }
+  ]
+}

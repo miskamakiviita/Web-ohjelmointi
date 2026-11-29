@@ -376,38 +376,65 @@ if (form) {
 
 }
 
-// Haetaan tietoja API:sta
+// Haetaan kurssitiedot JSON-tiedostosta
 async function haeApiTiedot() {
+    const tulokset = document.getElementById("api-tulokset");
+
+    if (!tulokset) {
+        return;
+    }
+
     try {
-        const vastaus = await fetch(
-            "https://jsonplaceholder.typicode.com/posts?_limit=5"
-        );
+        const vastaus = await fetch("kurssit.json");
+
+        if (!vastaus.ok) {
+            throw new Error("Kurssitietojen hakeminen epäonnistui.");
+        }
 
         const tiedot = await vastaus.json();
 
-        const tulokset = document.getElementById("api-tulokset");
-
-        if (!tulokset) {
-            console.log("API-tulosten näyttöelementtiä ei löydy tältä sivulta.");
-            return;
-        }
-
         tulokset.innerHTML = "";
 
-        tiedot.forEach(function (tieto) {
-            const kohta = document.createElement("p");
+        tiedot.kurssit.forEach(function (kurssi) {
+            const kortti = document.createElement("article");
+            kortti.className = "course-card";
 
-            kohta.textContent = tieto.title;
+            const numero = document.createElement("span");
+            numero.className = "course-number";
+            numero.textContent = kurssi.tunnus;
 
-            tulokset.appendChild(kohta);
+            const otsikko = document.createElement("h3");
+            otsikko.textContent = kurssi.nimi;
+
+            const kuvaus = document.createElement("p");
+            kuvaus.textContent = kurssi.kuvaus;
+
+            const paiva = document.createElement("p");
+            paiva.innerHTML = "<strong>Alkamispäivä:</strong> ";
+            paiva.append(kurssi.alkamispaiva);
+
+            const paikat = document.createElement("p");
+            paikat.innerHTML = "<strong>Vapaita paikkoja:</strong> ";
+            paikat.append(kurssi.vapaat_paikat);
+
+            const linkki = document.createElement("a");
+            linkki.href = "about.html?kurssi=" + encodeURIComponent(kurssi.tunnus);
+            linkki.textContent = "Ilmoittaudu kurssille →";
+
+            kortti.appendChild(numero);
+            kortti.appendChild(otsikko);
+            kortti.appendChild(kuvaus);
+            kortti.appendChild(paiva);
+            kortti.appendChild(paikat);
+            kortti.appendChild(linkki);
+
+            tulokset.appendChild(kortti);
         });
 
     } catch (virhe) {
-        console.error("API-haku epäonnistui:", virhe);
+        console.error("Kurssitietojen haku epäonnistui:", virhe);
+        tulokset.textContent = "Kurssitietojen hakeminen epäonnistui.";
     }
 }
 
-// Käynnistetään API-haku vain, jos tulosten näyttö löytyy
-if (document.getElementById("api-tulokset")) {
-    haeApiTiedot();
-}
+haeApiTiedot();
