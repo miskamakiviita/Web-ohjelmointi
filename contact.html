@@ -46,7 +46,58 @@
                     ja vastaamme mielellämme kysymyksiisi.
                     Toimimme Alajärvellä.
                 </p>
+
             </div>
+
+
+            <div class="form-container">
+                <h2>Ota yhteyttä</h2>
+                <p>Täytä lomake, niin voimme valmistella vastauksen kysymykseesi.</p>
+            
+                <form id="contactForm" novalidate>
+                    <div id="contactErrorSummary" class="error-message"
+                         role="alert" tabindex="-1" hidden>
+                    </div>
+                
+                    <div class="form-group">
+                        <label for="contactName">Nimi</label>
+                        <input type="text" id="contactName" name="name"
+                               required aria-describedby="contactNameError">
+                        <p id="contactNameError" class="error-message"></p>
+                    </div>
+                
+                    <div class="form-group">
+                        <label for="contactEmail">Sähköposti</label>
+                        <input type="email" id="contactEmail" name="email"
+                               required aria-describedby="contactEmailError">
+                        <p id="contactEmailError" class="error-message"></p>
+                    </div>
+                
+                    <div class="form-group">
+                        <label for="contactSubject">Aihe</label>
+                        <input type="text" id="contactSubject" name="subject"
+                               required aria-describedby="contactSubjectError">
+                        <p id="contactSubjectError" class="error-message"></p>
+                    </div>
+                
+                    <div class="form-group">
+                        <label for="contactMessage">Viesti</label>
+                        <textarea id="contactMessage" name="message"
+                                  rows="5" required
+                                  aria-describedby="contactMessageError"></textarea>
+                        <p id="contactMessageError" class="error-message"></p>
+                    </div>
+                
+                    <button type="submit" class="button button-primary">
+                        Lähetä viesti
+                    </button>
+                
+                    <p id="contactSuccess" class="success-message"
+                       role="status" aria-live="polite" tabindex="-1" hidden>
+                    </p>
+                </form>
+            </div>
+
 
             <div class="course-cards">
 
@@ -77,12 +128,12 @@
                         verkkosivujemme kautta. Vahvistamme paikan
                         puhelimitse.
                     </p>
-                    <a href="contact.html">Siirry ilmoittautumaan →</a>
+                    <a href="about.html">Siirry ilmoittautumaan →</a>
                 </article>
 
             </div>
 
-            <section class="cta-section" style="margin-top: 60px; border-radius: 10px;">
+            <section class="cta-section listing-cta">
                 <p class="eyebrow">AUTAMME SINUT ALKUUN</p>
                 <h2>Seuraava ajomatkasi alkaa tästä.</h2>
                 <p>

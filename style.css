@@ -6,10 +6,16 @@
 :root {
     --text: #262626;
     --background: #fdfaf2;
-    --accent: #2a7f8f;
+    --accent: #297c8c;
     --accent-dark: #205f6b;
     --white: #ffffff;
     --light-green: #e7f0ee;
+    
+    --font-main: Arial, sans-serif;
+    
+    --spacing-small: 10px;
+    --spacing-medium: 20px;
+    --spacing-large: 40px;
 }
 
 * {
@@ -23,7 +29,7 @@ html {
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--font-main);
     color: var(--text);
     background-color: var(--background);
     line-height: 1.6;
@@ -265,7 +271,7 @@ a {
 }
 
 .cta-section .eyebrow {
-    color: #d1e9e9;
+    color: #ffffff;
 }
 
 .cta-section p {
@@ -430,5 +436,64 @@ a {
 
     .form-container {
         padding: 22px;
+    }
+}
+
+.listing-cta {
+    margin-top: 60px;
+    border-radius: 10px;
+}
+
+/* =========================
+   TUMMA TILA
+========================= */
+
+@media (prefers-color-scheme: dark) {
+
+    :root {
+        --text: #f2f2f2;
+        --background: #202b2d;
+        --accent: #75c4d0;
+        --accent-dark: #b0e1e5;
+        --white: #293638;
+        --light-green: #34494b;
+    }
+
+    .site-header {
+        border-bottom-color: #526164;
+    }
+
+    .section-heading > p:last-child,
+    .course-card p {
+        color: #e0e0e0;
+    }
+
+    .course-card {
+        border-color: #526164;
+    }
+
+    .course-card a {
+        color: #b0e1e5;
+    }
+
+    .page-banner {
+        background-color: var(--light-green);
+    }
+
+    .form-container {
+        border-color: #526164;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        background-color: #293638;
+        color: #f2f2f2;
+        border-color: #89999b;
+    }
+
+    .success-message {
+        background-color: var(--light-green);
+        color: #ffffff;
     }
 }

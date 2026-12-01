@@ -376,8 +376,6 @@ if (form) {
 
 }
 
-// Haetaan kurssitiedot JSON-tiedostosta
-
 // Course API:n osoite ja asiakasnumero
 const API_URL = "https://vectorsigma.org/briefer/api/v1";
 const CUSTOMER_NUMBER = 9;
@@ -484,6 +482,12 @@ function naytaKurssit() {
         return valinta === "kaikki" || kurssi.licence === valinta;
     });
 
+    const tilanne = document.getElementById("kurssi-tilanne")
+    
+    if (tilanne) {
+        tilanne.textContent =
+            `Näytetään ${suodatetutKurssit.length} / ${kaikkiKurssit.length} kurssia.`;
+    }
     tulokset.innerHTML = "";
 
     if (suodatetutKurssit.length === 0) {
@@ -624,3 +628,95 @@ async function haeAsiakasTiedot() {
 }
 
 haeAsiakasTiedot();
+
+// Yhteydenottolomakkeen toiminta
+const contactForm = document.getElementById("contactForm");
+
+if (contactForm) {
+    const contactFields = [
+        {
+            id: "contactName",
+            message: "Kirjoita nimesi."
+        },
+        {
+            id: "contactEmail",
+            message: "Kirjoita kelvollinen sähköpostiosoite."
+        },
+        {
+            id: "contactSubject",
+            message: "Kirjoita viestin aihe."
+        },
+        {
+            id: "contactMessage",
+            message: "Kirjoita viestisi."
+        }
+    ];
+
+    const contactErrorSummary =
+        document.getElementById("contactErrorSummary");
+
+    const contactSuccess =
+        document.getElementById("contactSuccess");
+
+    function clearContactError(field) {
+        const error = document.getElementById(field.id + "Error");
+
+        error.textContent = "";
+        field.removeAttribute("aria-invalid");
+    }
+
+    contactForm.addEventListener("input", function(event) {
+        const field = event.target;
+
+        if (field.id) {
+            clearContactError(field);
+        }
+
+        contactErrorSummary.hidden = true;
+        contactSuccess.hidden = true;
+    });
+
+    contactForm.addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        contactErrorSummary.hidden = true;
+        contactSuccess.hidden = true;
+
+        let firstInvalidField = null;
+
+        contactFields.forEach(item => {
+            const field = document.getElementById(item.id);
+            const error = document.getElementById(item.id + "Error");
+
+            if (!field.value.trim() || !field.validity.valid) {
+                error.textContent = item.message;
+                field.setAttribute("aria-invalid", "true");
+
+                if (!firstInvalidField) {
+                    firstInvalidField = field;
+                }
+            } else {
+                clearContactError(field);
+            }
+        });
+
+        if (firstInvalidField) {
+            contactErrorSummary.textContent =
+                "Lomakkeessa on virheitä. Tarkista kentät.";
+            contactErrorSummary.hidden = false;
+            firstInvalidField.focus();
+            return;
+        }
+
+        const name = document.getElementById("contactName").value;
+
+        contactSuccess.textContent =
+            "Kiitos " + name +
+            "! Viestisi on valmis. Tämä on harjoituslomake, eikä viestiä lähetetä oikeasti.";
+
+        contactSuccess.hidden = false;
+        contactSuccess.focus();
+
+        contactForm.reset();
+    });
+}
