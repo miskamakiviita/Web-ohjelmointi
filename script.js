@@ -377,64 +377,250 @@ if (form) {
 }
 
 // Haetaan kurssitiedot JSON-tiedostosta
-async function haeApiTiedot() {
+
+// Course API:n osoite ja asiakasnumero
+const API_URL = "https://vectorsigma.org/briefer/api/v1";
+const CUSTOMER_NUMBER = 9;
+
+// Tallennetaan kaikki API:sta haetut kurssit tähän
+let kaikkiKurssit = [];
+
+// Haetaan kurssit API:sta
+async function haeKurssit() {
     const tulokset = document.getElementById("api-tulokset");
+
+    // Jos ei olla kurssisivulla, lopetetaan
+    if (!tulokset) {
+        return;
+    }
+
+    tulokset.textContent = "Ladataan kursseja...";
+
+    try {
+        let kaikkiTulokset = [];
+        let cursor = null;
+        let jatkuu = true;
+
+        // Haetaan kaikki kurssisivut
+        while (jatkuu) {
+            let osoite =
+                `${API_URL}/items?customer=${CUSTOMER_NUMBER}&lang=fi&limit=50`;
+
+            if (cursor) {
+                osoite += `&cursor=${encodeURIComponent(cursor)}`;
+            }
+
+            const vastaus = await haeVastaus(osoite);
+            const tiedot = await vastaus.json();
+
+            if (!vastaus.ok) {
+                throw new Error(
+                    tiedot.error || "Kurssien hakeminen epäonnistui."
+                );
+            }
+
+            if (Array.isArray(tiedot.items)) {
+                kaikkiTulokset = kaikkiTulokset.concat(tiedot.items);
+            }
+
+            cursor = tiedot.next;
+            jatkuu = Boolean(cursor);
+        }
+
+        kaikkiKurssit = kaikkiTulokset;
+
+        if (kaikkiKurssit.length === 0) {
+            tulokset.textContent = "Kursseja ei löytynyt tällä hetkellä.";
+            return;
+        }
+
+        naytaKurssit();
+
+    } catch (virhe) {
+        console.error("Kurssien haku epäonnistui:", virhe);
+        tulokset.textContent =
+            "Kurssien lataaminen epäonnistui. Yritä myöhemmin uudelleen.";
+    }
+}
+
+// Haetaan vastaus ja käsitellään palvelimen 429-virhe
+async function haeVastaus(osoite) {
+    const enintaanYrityksia = 3;
+
+    for (let yritys = 1; yritys <= enintaanYrityksia; yritys++) {
+        const vastaus = await fetch(osoite);
+
+        if (vastaus.status !== 429) {
+            return vastaus;
+        }
+
+        if (yritys === enintaanYrityksia) {
+            throw new Error("Palvelin on ruuhkautunut. Yritä myöhemmin uudelleen.");
+        }
+
+        const odotusaika =
+            Number(vastaus.headers.get("Retry-After")) || 2;
+
+        await new Promise(resolve =>
+            setTimeout(resolve, odotusaika * 1000)
+        );
+    }
+
+    throw new Error("Palvelin ei vastannut.");
+}
+
+// Näytetään kurssit valitun suodattimen perusteella
+function naytaKurssit() {
+    const tulokset = document.getElementById("api-tulokset");
+    const suodatin = document.getElementById("kurssi-suodatin");
 
     if (!tulokset) {
         return;
     }
 
+    const valinta = suodatin ? suodatin.value : "kaikki";
+
+    const suodatetutKurssit = kaikkiKurssit.filter(kurssi => {
+        return valinta === "kaikki" || kurssi.licence === valinta;
+    });
+
+    tulokset.innerHTML = "";
+
+    if (suodatetutKurssit.length === 0) {
+        tulokset.textContent = "Valitulla ajokorttiluokalla ei löytynyt kursseja.";
+        return;
+    }
+
+    suodatetutKurssit.forEach(kurssi => {
+        const kortti = document.createElement("article");
+        kortti.className = "course-card";
+
+        const numero = document.createElement("span");
+        numero.className = "course-number";
+        numero.textContent = kurssi.licence || "Kurssi";
+
+        const otsikko = document.createElement("h3");
+        otsikko.textContent = kurssi.name || "Nimetön kurssi";
+
+        const paiva = document.createElement("p");
+        paiva.textContent =
+            "Alkamispäivä: " + (kurssi.start || "Ei ilmoitettu");
+
+        const paikat = document.createElement("p");
+        const vapaatPaikat = Number(kurssi.seats_left);
+
+        paikat.textContent =
+            "Vapaita paikkoja: " +
+            (Number.isFinite(vapaatPaikat) ? vapaatPaikat : "Ei ilmoitettu");
+
+        const hinta = document.createElement("p");
+        const kurssinHinta = Number(kurssi.price);
+
+        hinta.textContent =
+            "Hinta: " +
+            (kurssi.price != null && Number.isFinite(kurssinHinta)
+                ? kurssinHinta + " €"
+                : "Ei ilmoitettu");
+
+        const linkki = document.createElement("a");
+        linkki.href =
+            "about.html?kurssi=" +
+            encodeURIComponent(kurssi.licence || "");
+        linkki.textContent = "Ilmoittaudu kurssille";
+
+        kortti.append(
+            numero,
+            otsikko,
+            paiva,
+            paikat,
+            hinta,
+            linkki
+        );
+
+        tulokset.appendChild(kortti);
+    });
+}
+
+// Suodattimen muutoksen kuuntelu
+const kurssiSuodatin = document.getElementById("kurssi-suodatin");
+
+if (kurssiSuodatin) {
+    kurssiSuodatin.addEventListener("change", naytaKurssit);
+}
+
+// Käynnistetään kurssien haku
+haeKurssit();
+
+
+async function haeAsiakasTiedot() {
+    const kohde = document.getElementById("asiakas-tiedot");
+
+    if (!kohde) {
+        return;
+    }
+
+    kohde.textContent = "Ladataan autokoulun tietoja...";
+
     try {
-        const vastaus = await fetch("kurssit.json");
+        const osoite =
+            `${API_URL}/customer?customer=${CUSTOMER_NUMBER}&lang=fi`;
 
-        if (!vastaus.ok) {
-            throw new Error("Kurssitietojen hakeminen epäonnistui.");
-        }
-
+        const vastaus = await haeVastaus(osoite);
         const tiedot = await vastaus.json();
 
-        tulokset.innerHTML = "";
+        if (!vastaus.ok) {
+            throw new Error(
+                tiedot.error || "Asiakastietojen hakeminen epäonnistui."
+            );
+        }
 
-        tiedot.kurssit.forEach(function (kurssi) {
-            const kortti = document.createElement("article");
-            kortti.className = "course-card";
+        kohde.innerHTML = "";
 
-            const numero = document.createElement("span");
-            numero.className = "course-number";
-            numero.textContent = kurssi.tunnus;
+        const otsikko = document.createElement("h2");
+        otsikko.textContent = tiedot.company || "Autokoulu";
 
-            const otsikko = document.createElement("h3");
-            otsikko.textContent = kurssi.nimi;
+        const yhteyshenkilo = document.createElement("p");
+        yhteyshenkilo.textContent =
+            "Yhteyshenkilö: " + (tiedot.contact || "Ei ilmoitettu");
 
-            const kuvaus = document.createElement("p");
-            kuvaus.textContent = kurssi.kuvaus;
+        const osoiteTeksti = document.createElement("p");
+        osoiteTeksti.textContent =
+            "Osoite: " + (tiedot.address || "Ei ilmoitettu");
 
-            const paiva = document.createElement("p");
-            paiva.innerHTML = "<strong>Alkamispäivä:</strong> ";
-            paiva.append(kurssi.alkamispaiva);
+        const paikkakunta = document.createElement("p");
+        paikkakunta.textContent =
+            "Paikkakunta: " + (tiedot.town || "Ei ilmoitettu");
 
-            const paikat = document.createElement("p");
-            paikat.innerHTML = "<strong>Vapaita paikkoja:</strong> ";
-            paikat.append(kurssi.vapaat_paikat);
+        const aukioloOtsikko = document.createElement("h3");
+        aukioloOtsikko.textContent = "Aukioloajat";
 
-            const linkki = document.createElement("a");
-            linkki.href = "about.html?kurssi=" + encodeURIComponent(kurssi.tunnus);
-            linkki.textContent = "Ilmoittaudu kurssille →";
+        kohde.append(
+            otsikko,
+            yhteyshenkilo,
+            osoiteTeksti,
+            paikkakunta,
+            aukioloOtsikko
+        );
 
-            kortti.appendChild(numero);
-            kortti.appendChild(otsikko);
-            kortti.appendChild(kuvaus);
-            kortti.appendChild(paiva);
-            kortti.appendChild(paikat);
-            kortti.appendChild(linkki);
-
-            tulokset.appendChild(kortti);
-        });
+        if (Array.isArray(tiedot.hours) && tiedot.hours.length > 0) {
+            tiedot.hours.forEach(aika => {
+                const rivi = document.createElement("p");
+                rivi.textContent =
+                    `${aika.days || "Päivät ilmoittamatta"}: ` +
+                    `${aika.open || "?"}–${aika.close || "?"}`;
+                kohde.appendChild(rivi);
+            });
+        } else {
+            const eiAikoja = document.createElement("p");
+            eiAikoja.textContent = "Aukioloaikoja ei ole ilmoitettu.";
+            kohde.appendChild(eiAikoja);
+        }
 
     } catch (virhe) {
-        console.error("Kurssitietojen haku epäonnistui:", virhe);
-        tulokset.textContent = "Kurssitietojen hakeminen epäonnistui.";
+        console.error("Asiakastietojen haku epäonnistui:", virhe);
+        kohde.textContent =
+            "Autokoulun tietojen lataaminen epäonnistui.";
     }
 }
 
-haeApiTiedot();
+haeAsiakasTiedot();
