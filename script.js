@@ -392,8 +392,6 @@ async function haeKurssit() {
         return;
     }
 
-    tulokset.textContent = "Ladataan kursseja...";
-
     try {
         let kaikkiTulokset = [];
         let cursor = null;
@@ -436,8 +434,11 @@ async function haeKurssit() {
 
     } catch (virhe) {
         console.error("Kurssien haku epäonnistui:", virhe);
-        tulokset.textContent =
-            "Kurssien lataaminen epäonnistui. Yritä myöhemmin uudelleen.";
+        const virheilmoitus = document.createElement("p");
+        virheilmoitus.textContent =
+            "Kurssien ajantasaisia tietoja ei saatu ladattua. Alla olevat yhteystiedot auttavat sinua kysymään kurssien saatavuudesta.";
+
+        tulokset.prepend(virheilmoitus);
     }
 }
 
@@ -526,11 +527,20 @@ function naytaKurssit() {
                 ? kurssinHinta + " €"
                 : "Ei ilmoitettu");
 
-        const linkki = document.createElement("a");
-        linkki.href =
-            "about.html?kurssi=" +
-            encodeURIComponent(kurssi.licence || "");
-        linkki.textContent = "Ilmoittaudu kurssille";
+        const paikatLoppu = Number.isFinite(vapaatPaikat) && vapaatPaikat <= 0;
+
+        let ilmoittautuminen;
+
+        if (paikatLoppu) {
+            ilmoittautuminen = document.createElement("p");
+            ilmoittautuminen.textContent = "Kurssi on täynnä.";
+        } else {
+            ilmoittautuminen = document.createElement("a");
+            ilmoittautuminen.href =
+                "about.html?kurssi=" +
+                encodeURIComponent(kurssi.licence || "");
+            ilmoittautuminen.textContent = "Ilmoittaudu kurssille";
+        }
 
         kortti.append(
             numero,
@@ -538,18 +548,35 @@ function naytaKurssit() {
             paiva,
             paikat,
             hinta,
-            linkki
+            ilmoittautuminen
         );
 
         tulokset.appendChild(kortti);
     });
 }
 
-// Suodattimen muutoksen kuuntelu
+// Suodattimen muutoksen kuuntelu ja tallennus
 const kurssiSuodatin = document.getElementById("kurssi-suodatin");
 
 if (kurssiSuodatin) {
-    kurssiSuodatin.addEventListener("change", naytaKurssit);
+    // Haetaan aiemmin tallennettu valinta
+    const tallennettuValinta = localStorage.getItem("ajokaista-suodatin");
+
+    // Palautetaan valinta, jos se löytyy vaihtoehdoista
+    if (
+        tallennettuValinta &&
+        Array.from(kurssiSuodatin.options).some(
+            vaihtoehto => vaihtoehto.value === tallennettuValinta
+        )
+    ) {
+        kurssiSuodatin.value = tallennettuValinta;
+    }
+
+    // Tallennetaan uusi valinta
+    kurssiSuodatin.addEventListener("change", function() {
+        localStorage.setItem("ajokaista-suodatin", kurssiSuodatin.value);
+        naytaKurssit();
+    });
 }
 
 // Käynnistetään kurssien haku
@@ -663,6 +690,7 @@ if (contactForm) {
 
         error.textContent = "";
         field.removeAttribute("aria-invalid");
+        field.removeAttribute("aria-describedby");
     }
 
     contactForm.addEventListener("input", function(event) {
@@ -691,6 +719,7 @@ if (contactForm) {
             if (!field.value.trim() || !field.validity.valid) {
                 error.textContent = item.message;
                 field.setAttribute("aria-invalid", "true");
+                field.setAttribute("aria-describedby", item.id + "Error");
 
                 if (!firstInvalidField) {
                     firstInvalidField = field;
