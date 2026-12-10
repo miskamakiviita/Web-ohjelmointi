@@ -572,3 +572,32 @@ a {
         transform: none;
     }
 }
+
+/* ARVOSTELUT */
+
+.reviews-section {
+    padding-top: 65px;
+    padding-bottom: 65px;
+}
+
+.review-filter {
+    margin-bottom: 20px;
+}
+
+.review-filter label {
+    font-weight: bold;
+    margin-right: 10px;
+}
+
+.review-filter select {
+    padding: 10px;
+    border: 1px solid #bdbdbd;
+    border-radius: 5px;
+    font: inherit;
+}
+
+.reviews-section .course-card > p:first-child {
+    color: #d69b16;
+    font-size: 22px;
+    letter-spacing: 3px;
+}

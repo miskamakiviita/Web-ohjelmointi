@@ -749,3 +749,135 @@ if (contactForm) {
         contactForm.reset();
     });
 }
+
+let kaikkiArvostelut = [];
+
+const arvosteluSuodatin = document.getElementById("arvostelu-suodatin");
+const arvosteluLista = document.getElementById("arvostelu-lista");
+const arvosteluTilanne = document.getElementById("arvostelu-tilanne");
+
+const ARVOSTELU_VALINTA = "ajokaista-arvostelu-suodatin";
+
+// Näytetään arvostelut valitun suodattimen mukaan
+function naytaArvostelut() {
+    if (!arvosteluLista) return;
+
+    const valinta = arvosteluSuodatin
+        ? arvosteluSuodatin.value
+        : "kaikki";
+
+    const suodatetut = kaikkiArvostelut.filter(arvostelu => {
+        return valinta === "kaikki" || Number(arvostelu.rating) >= 4;
+    });
+
+    arvosteluLista.innerHTML = "";
+
+    if (arvosteluTilanne) {
+        arvosteluTilanne.textContent =
+            `Näytetään ${suodatetut.length} / ${kaikkiArvostelut.length} arvostelua.`;
+    }
+
+    if (suodatetut.length === 0) {
+        arvosteluLista.textContent =
+            "Valitsemallasi suodattimella ei löytynyt arvosteluja.";
+        return;
+    }
+
+    suodatetut.forEach(arvostelu => {
+        const kortti = document.createElement("article");
+        kortti.className = "course-card";
+
+        const tahdet = document.createElement("p");
+        tahdet.textContent = "★".repeat(
+            Math.max(0, Math.min(5, Number(arvostelu.rating) || 0))
+        );
+        tahdet.setAttribute(
+            "aria-label",
+            `${arvostelu.rating} tähteä viidestä`
+        );
+
+        const teksti = document.createElement("p");
+        teksti.textContent = arvostelu.text || "Ei arvostelutekstiä.";
+
+        const kirjoittaja = document.createElement("strong");
+        kirjoittaja.textContent =
+            arvostelu.name && arvostelu.name.trim()
+                ? arvostelu.name
+                : "Anonyymi";
+
+        kortti.append(tahdet, teksti, kirjoittaja);
+        arvosteluLista.appendChild(kortti);
+    });
+}
+
+// Haetaan arvostelut API:sta
+async function haeArvostelut() {
+    if (!arvosteluLista) return;
+
+    try {
+        const parametrit = new URLSearchParams({
+            customer: CUSTOMER_NUMBER,
+            lang: "fi"
+        });
+
+        // Testausta varten: index.html?simulate=new tai ?simulate=500
+        const testi = new URLSearchParams(window.location.search)
+            .get("simulate");
+
+        if (testi === "new" || testi === "500") {
+            parametrit.set("simulate", testi);
+        }
+
+        const osoite = `${API_URL}/reviews?${parametrit}`;
+
+        const vastaus = await haeVastaus(osoite);
+
+        if (!vastaus.ok) {
+            throw new Error("Arvostelujen hakeminen epäonnistui.");
+        }
+
+        const tiedot = await vastaus.json();
+
+        if (!Array.isArray(tiedot.items)) {
+            throw new Error("Arvostelutietojen muoto on virheellinen.");
+        }
+
+        kaikkiArvostelut = tiedot.items;
+
+        naytaArvostelut();
+
+    } catch (virhe) {
+        console.error("Arvostelujen haku epäonnistui:", virhe);
+
+        arvosteluLista.textContent =
+            "Arvosteluja ei voitu ladata juuri nyt. Voit tutustua muuhun sivustoomme normaalisti.";
+
+        if (arvosteluTilanne) {
+            arvosteluTilanne.textContent =
+                "Arvostelupalvelu ei ole tällä hetkellä käytettävissä.";
+        }
+    }
+}
+
+// Palautetaan käyttäjän aikaisempi valinta
+if (arvosteluSuodatin) {
+    const tallennettuValinta =
+        localStorage.getItem(ARVOSTELU_VALINTA);
+
+    if (tallennettuValinta === "kaikki" ||
+        tallennettuValinta === "hyvat") {
+        arvosteluSuodatin.value = tallennettuValinta;
+    }
+
+    arvosteluSuodatin.addEventListener("change", function () {
+        localStorage.setItem(
+            ARVOSTELU_VALINTA,
+            arvosteluSuodatin.value
+        );
+
+        naytaArvostelut();
+    });
+}
+
+// Haetaan arvostelut vain etusivulla
+haeArvostelut();
