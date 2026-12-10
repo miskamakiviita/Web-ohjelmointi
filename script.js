@@ -758,16 +758,15 @@ const arvosteluTilanne = document.getElementById("arvostelu-tilanne");
 
 const ARVOSTELU_VALINTA = "ajokaista-arvostelu-suodatin";
 
-// Näytetään arvostelut valitun suodattimen mukaan
 function naytaArvostelut() {
     if (!arvosteluLista) return;
 
-    const valinta = arvosteluSuodatin
-        ? arvosteluSuodatin.value
-        : "kaikki";
+    const naytaVainHyvat = arvosteluSuodatin
+        ? arvosteluSuodatin.checked
+        : false;
 
     const suodatetut = kaikkiArvostelut.filter(arvostelu => {
-        return valinta === "kaikki" || Number(arvostelu.rating) >= 4;
+        return !naytaVainHyvat || Number(arvostelu.rating) >= 4;
     });
 
     arvosteluLista.innerHTML = "";
@@ -787,21 +786,25 @@ function naytaArvostelut() {
         const kortti = document.createElement("article");
         kortti.className = "course-card";
 
+        // Arvostelun tunnistetiedot
+        kortti.dataset.id = arvostelu.id;
+        kortti.dataset.rating = arvostelu.rating;
+
+        // Tähdet
         const tahdet = document.createElement("p");
-        tahdet.textContent = "★".repeat(
-            Math.max(0, Math.min(5, Number(arvostelu.rating) || 0))
-        );
-        tahdet.setAttribute(
-            "aria-label",
-            `${arvostelu.rating} tähteä viidestä`
-        );
+        const maara = Math.max(0, Math.min(5, Number(arvostelu.rating) || 0));
+        tahdet.textContent = "★".repeat(maara);
 
+        // Arvosteluteksti sellaisenaan
         const teksti = document.createElement("p");
-        teksti.textContent = arvostelu.text || "Ei arvostelutekstiä.";
+        teksti.textContent = arvostelu.text ?? "";
 
+        // Kirjoittajan nimi tai Anonyymi
         const kirjoittaja = document.createElement("strong");
+
         kirjoittaja.textContent =
-            arvostelu.name && arvostelu.name.trim()
+            typeof arvostelu.name === "string" &&
+            arvostelu.name.trim() !== ""
                 ? arvostelu.name
                 : "Anonyymi";
 
@@ -810,7 +813,6 @@ function naytaArvostelut() {
     });
 }
 
-// Haetaan arvostelut API:sta
 async function haeArvostelut() {
     if (!arvosteluLista) return;
 
@@ -820,7 +822,6 @@ async function haeArvostelut() {
             lang: "fi"
         });
 
-        // Testausta varten: index.html?simulate=new tai ?simulate=500
         const testi = new URLSearchParams(window.location.search)
             .get("simulate");
 
@@ -829,7 +830,6 @@ async function haeArvostelut() {
         }
 
         const osoite = `${API_URL}/reviews?${parametrit}`;
-
         const vastaus = await haeVastaus(osoite);
 
         if (!vastaus.ok) {
@@ -850,34 +850,31 @@ async function haeArvostelut() {
         console.error("Arvostelujen haku epäonnistui:", virhe);
 
         arvosteluLista.textContent =
-            "Arvosteluja ei voitu ladata juuri nyt. Voit tutustua muuhun sivustoomme normaalisti.";
+            "Arvosteluja ei voitu ladata juuri nyt.";
 
         if (arvosteluTilanne) {
             arvosteluTilanne.textContent =
-                "Arvostelupalvelu ei ole tällä hetkellä käytettävissä.";
+                "Arvostelupalvelu ei ole käytettävissä.";
         }
     }
 }
 
-// Palautetaan käyttäjän aikaisempi valinta
+// Palautetaan tallennettu checkbox-valinta
 if (arvosteluSuodatin) {
-    const tallennettuValinta =
-        localStorage.getItem(ARVOSTELU_VALINTA);
-
-    if (tallennettuValinta === "kaikki" ||
-        tallennettuValinta === "hyvat") {
-        arvosteluSuodatin.value = tallennettuValinta;
-    }
+    arvosteluSuodatin.checked =
+        localStorage.getItem(ARVOSTELU_VALINTA) === "true";
 
     arvosteluSuodatin.addEventListener("change", function () {
         localStorage.setItem(
             ARVOSTELU_VALINTA,
-            arvosteluSuodatin.value
+            arvosteluSuodatin.checked
         );
 
         naytaArvostelut();
     });
 }
 
-// Haetaan arvostelut vain etusivulla
-haeArvostelut();
+// Arvostelut haetaan vain sivulla, jolla arvosteluosio on
+if (arvosteluLista) {
+    haeArvostelut();
+}
