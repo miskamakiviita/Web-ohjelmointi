@@ -878,3 +878,15 @@ if (arvosteluSuodatin) {
 if (arvosteluLista) {
     haeArvostelut();
 }
+
+// Estetään tulevaisuuden syntymäpäivät
+const syntymaaikaKentta = document.getElementById("birthDate");
+
+if (syntymaaikaKentta) {
+    const tanaan = new Date();
+    const vuosi = tanaan.getFullYear();
+    const kuukausi = String(tanaan.getMonth() + 1).padStart(2, "0");
+    const paiva = String(tanaan.getDate()).padStart(2, "0");
+
+    syntymaaikaKentta.max = `${vuosi}-${kuukausi}-${paiva}`;
+}

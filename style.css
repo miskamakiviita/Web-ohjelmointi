@@ -465,7 +465,7 @@ a {
     }
 
     .cta-section .eyebrow {
-        color: #262626;
+        color: #263638;
     }
 
     .site-header {
@@ -515,6 +515,22 @@ a {
     .content-section .eyebrow,
     .container > .eyebrow {
         color: #b0e1e5
+    }
+
+    .cta-section .eyebrow {
+    color: #263638;
+    }
+
+    /* Korjaa CTA-painikkeen kontrasti */
+    .cta-section .button {
+        background-color: #263638;
+        color: #ffffff;
+        border-color: #263638;
+    }
+
+    .cta-section .button:hover {
+        background-color: #1b2729;
+        color: #ffffff;
     }
 }
 
